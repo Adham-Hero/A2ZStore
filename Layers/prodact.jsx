@@ -45,7 +45,7 @@ export default function Prodact() {
         </Link>
 
         <div className="pdp">
-          <ProductMedia product={product} className="photo-box--lg" />
+          <ProductMedia product={product} className="photo-box--lg" priority sizes="(max-width: 800px) 92vw, 520px" />
 
           <div className="pdp__info">
             <h1>{tr(product.name)}</h1>

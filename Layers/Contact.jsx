@@ -1,17 +1,27 @@
 import { useState } from 'react'
 import { useApp } from '../src/AppContext.js'
+import { useStore } from '../src/StoreContext.js'
 import { contactInfo } from '../src/data.js'
 import Icon from './Icons.jsx'
 
 export default function Contact() {
-  const { t } = useApp()
-  const [sent, setSent] = useState(false)
+  const { t, lang } = useApp()
+  const { sendContact } = useStore()
+  const [state, setState] = useState({ busy: false, ok: false, error: '' })
 
-  // No backend yet: connect this to your API / email service.
-  const submit = (e) => {
+  // The message is e-mailed to the store (server/routes/contact.js).
+  const submit = async (e) => {
     e.preventDefault()
-    setSent(true)
-    e.currentTarget.reset()
+    const form = e.currentTarget
+    const f = new FormData(form)
+    setState({ busy: true, ok: false, error: '' })
+    const r = await sendContact({ name: f.get('name'), email: f.get('email'), message: f.get('message'), website: f.get('website'), lang })
+    if (r.ok) {
+      form.reset()
+      setState({ busy: false, ok: true, error: '' })
+    } else {
+      setState({ busy: false, ok: false, error: r.error === 'err.mailOff' ? t('contact.unavailable') : t(r.error) })
+    }
   }
 
   return (
@@ -30,18 +40,21 @@ export default function Contact() {
         <form className="card form" onSubmit={submit}>
           <label>
             {t('contact.name')}
-            <input name="name" type="text" required autoComplete="name" />
+            <input name="name" type="text" required maxLength={100} autoComplete="name" />
           </label>
           <label>
             {t('contact.email')}
-            <input name="email" type="email" required autoComplete="email" />
+            <input name="email" type="email" required autoComplete="email" dir="ltr" />
           </label>
           <label>
             {t('contact.message')}
-            <textarea name="message" rows="4" required />
+            <textarea name="message" rows="4" required minLength={3} maxLength={3000} />
           </label>
-          <button className="btn btn--primary" type="submit">{t('contact.send')}</button>
-          {sent && <p className="form__ok" role="status">{t('contact.thanks')}</p>}
+          {/* hidden field: real visitors never see it, spam bots fill it */}
+          <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hp-field" />
+          {state.error && <p className="form__error" role="alert">{state.error}</p>}
+          <button className="btn btn--primary" type="submit" disabled={state.busy}>{state.busy ? '…' : t('contact.send')}</button>
+          {state.ok && <p className="form__ok" role="status">{t('contact.thanks')}</p>}
         </form>
       </div>
     </section>

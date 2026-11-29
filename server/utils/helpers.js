@@ -25,8 +25,10 @@ export const outProduct = (p) => ({
   image: p.image || '', createdAt: p.createdAt,
 })
 
-export const outOrder = (o) => ({
-  id: String(o._id), seq: o.seq, number: o.number, userId: String(o.user), customer: o.customer,
+// `staff: true` also exposes the e-mail delivery status (only the store team needs it)
+export const outOrder = (o, { staff = false } = {}) => ({
+  id: String(o._id), seq: o.seq, number: o.number, userId: String(o.user), customer: o.customer, lang: o.lang,
   items: o.items.map((i) => ({ productId: i.product ? String(i.product) : null, name: i.name, price: i.price, qty: i.qty })),
   total: o.total, payment: o.payment, status: o.status, createdAt: o.createdAt,
+  ...(staff ? { mail: { customer: o.mail?.customer ?? 'skipped', store: o.mail?.store ?? 'skipped', error: o.mail?.error ?? '', at: o.mail?.at ?? null } } : {}),
 })

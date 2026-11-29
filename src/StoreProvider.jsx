@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StoreContext } from './StoreContext.js'
 import usePersistentState from './usePersistentState.js'
 import { api } from './api.js'
-import { resizeImage } from './storage.js'
+import { blobToBase64 } from './storage.js'
 
 // Runs an API call and turns errors into { ok:false, error:'i18n.key' } (components show t(error)).
 const run = async (fn) => {
@@ -54,6 +54,25 @@ export default function StoreProvider({ children }) {
     const id = setTimeout(bootstrap, 0) // load categories, products and the session on start
     return () => clearTimeout(id)
   }, [bootstrap])
+
+  // Keep what visitors see fresh: when the owner adds a product or photo, people who already have the site open
+  // get it within a minute, and immediately when they come back to the tab.
+  useEffect(() => {
+    let last = Date.now()
+    const refresh = () => {
+      if (document.hidden || Date.now() - last < 5000) return
+      last = Date.now()
+      loadCatalog().catch(() => {}) // silent: a failed refresh keeps showing the current data
+    }
+    const timer = setInterval(refresh, 60000)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [loadCatalog])
 
   const refreshOrders = useCallback(() => loadOrdersFor(user).catch(() => {}), [loadOrdersFor, user])
   const refreshUsers = useCallback(async () => {
@@ -110,15 +129,23 @@ export default function StoreProvider({ children }) {
     }
 
     /* ---------------- orders ---------------- */
-    const createOrder = (customer) =>
+    // lang = the site language: the customer's confirmation e-mail is written in it
+    const createOrder = (customer, lang) =>
       run(async () => {
         const items = cartLines.map((l) => ({ productId: l.product.id, qty: l.qty }))
-        const { order } = await api.post('/orders', { items, customer })
+        const { order, emailSent } = await api.post('/orders', { items, customer, lang })
         setCart([])
         setOrders((list) => [order, ...list])
         await loadCatalog().catch(() => {}) // stock changed
-        return { order }
+        return { order, emailSent }
       })
+    const resendOrderEmail = (id, to = 'both') =>
+      run(async () => {
+        const order = await api.post(`/orders/${id}/resend-email`, { to })
+        setOrders((list) => list.map((o) => (o.id === id ? order : o)))
+        return {}
+      })
+    const sendContact = (data) => run(async () => { await api.post('/contact', data); return {} })
     const updateOrderStatus = (id, status) =>
       run(async () => {
         const order = await api.patch(`/orders/${id}/status`, { status })
@@ -128,8 +155,9 @@ export default function StoreProvider({ children }) {
       })
 
     /* ---------------- admin: products, categories, photos ---------------- */
-    const uploadImage = (file) =>
-      run(async () => ({ url: (await api.upload(await resizeImage(file))).url }))
+    // large / small = blobs made by the cropper
+    const uploadImage = (large, small) =>
+      run(async () => ({ url: (await api.upload(await blobToBase64(large), small ? await blobToBase64(small) : undefined)).url }))
 
     const saveProduct = (d) =>
       run(async () => {
@@ -186,7 +214,7 @@ export default function StoreProvider({ children }) {
       categories, products, orders, users, user, isOwner, isStaff, ready, offline, retry: bootstrap, inStock,
       cartLines, cartCount, cartTotal, addToCart, setCartQty, removeFromCart,
       register, login, logout,
-      createOrder, updateOrderStatus, refreshOrders, refreshUsers,
+      createOrder, resendOrderEmail, sendContact, updateOrderStatus, refreshOrders, refreshUsers,
       uploadImage, saveProduct, deleteProduct, saveCategory, deleteCategory,
       setUserRole, deleteUser, resetDemo,
     }

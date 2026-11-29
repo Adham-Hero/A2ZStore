@@ -6,7 +6,7 @@ import { useStore } from '../src/StoreContext.js'
 
 // Checkout page: /checkout  (needs a signed-in user, creates the order, reduces the stock)
 export default function Chiickout() {
-  const { t, tr, money, notify } = useApp()
+  const { t, tr, money, notify, lang } = useApp()
   const { user, cartLines, cartTotal, createOrder, ready } = useStore()
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
@@ -21,6 +21,7 @@ export default function Chiickout() {
           <div className="success-mark" aria-hidden="true">✓</div>
           <h1>{t('checkout.thanks')}</h1>
           <p>{t('checkout.orderNo')}: <b>{done.number}</b></p>
+          {done.emailSent && <p className="muted">{t('checkout.emailSent', { email: user?.email ?? '' })}</p>}
           <div className="row-gap">
             <Link to="/orders" className="btn btn--primary">{t('nav.myOrders')}</Link>
             <Link to="/shop" className="btn btn--outline">{t('checkout.continue')}</Link>
@@ -51,10 +52,10 @@ export default function Chiickout() {
       city: f.get('city').trim(),
       address: f.get('address').trim(),
       notes: f.get('notes').trim(),
-    })
+    }, lang)
     setBusy(false)
     if (result.ok) {
-      setDone(result.order)
+      setDone({ ...result.order, emailSent: result.emailSent })
       notify(t('checkout.thanks'))
     } else setError(t(result.error))
   }

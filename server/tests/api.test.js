@@ -9,9 +9,13 @@ process.env.NODE_ENV = 'test'
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret'
 process.env.AUTH_RATE_LIMIT = '1000'
 process.env.OWNER_EMAIL = ''
+process.env.MAIL_JSON_TRANSPORT = 'true' // build e-mails but do not send them; read them from `outbox`
+process.env.STORE_EMAIL = 'store@z2a.test'
+process.env.PUBLIC_URL = 'https://shop.example'
 
 const { createApp } = await import('../app.js')
 const { connectDb } = await import('../db.js')
+const { outbox } = await import('../mail.js')
 
 let server, base
 class Client {
@@ -31,11 +35,7 @@ class Client {
   }
 }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
-const form = (buf, type = 'image/png', name = 'a.png') => {
-  const f = new FormData()
-  f.append('file', new Blob([buf], { type }), name)
-  return f
-}
+const b64 = (buf) => buf.toString('base64')
 
 before(async () => {
   await connectDb()
@@ -101,22 +101,32 @@ describe('catalog', () => {
     assert.equal((await admin.call('POST', '/api/categories', { name: { en: '' } })).data.error, 'err.name')
   })
   it('uploads a real image, refuses fake/svg images, serves it publicly', async () => {
-    const ok = await admin.call('POST', '/api/uploads', undefined, { raw: form(PNG) })
+    const ok = await admin.call('POST', '/api/uploads', { file: b64(PNG), thumb: b64(PNG) })
     assert.equal(ok.status, 201)
     assert.match(ok.data.url, /^\/api\/images\/[0-9a-f]{24}$/)
     const img = await guest.call('GET', ok.data.url)
     assert.equal(img.status, 200)
     assert.equal(img.headers.get('content-type'), 'image/png')
     assert.match(img.headers.get('cache-control'), /immutable/)
-    assert.equal((await admin.call('POST', '/api/uploads', undefined, { raw: form(Buffer.from('<svg onload=alert(1)></svg>'), 'image/png', 'x.png') })).data.error, 'err.image')
-    assert.equal((await shopper.call('POST', '/api/uploads', undefined, { raw: form(PNG) })).status, 403)
+    assert.equal((await admin.call('POST', '/api/uploads', { file: b64(Buffer.from('<svg onload=alert(1)></svg>')) })).data.error, 'err.image')
+    assert.equal((await admin.call('POST', '/api/uploads', { file: 'not base64!!' })).data.error, 'err.image')
+    assert.equal((await admin.call('POST', '/api/uploads', { file: b64(PNG), thumb: b64(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(30)])) })).data.error, 'err.image') // thumb type differs
+    const big = await admin.call('POST', '/api/uploads', { file: b64(Buffer.concat([PNG, Buffer.alloc(3.2 * 1024 * 1024)])) })
+    assert.equal(big.status, 413)
+    assert.equal(big.data.error, 'err.imageSize')
+    assert.equal((await shopper.call('POST', '/api/uploads', { file: b64(PNG) })).status, 403)
+    assert.equal((await guest.call('POST', '/api/uploads', { file: b64(PNG) })).status, 401)
+    // small copy + CDN friendly headers (also readable from other sites/e-mails)
+    assert.equal(img.headers.get('cross-origin-resource-policy'), 'cross-origin')
+    assert.match(img.headers.get('cache-control'), /s-maxage=31536000/)
+    assert.equal((await guest.call('GET', `${ok.data.url}?size=small`)).status, 200)
     // photo on a category
     cat = (await admin.call('PUT', `/api/categories/${cat.id}`, { name: cat.name, image: ok.data.url })).data
     assert.equal(cat.image, ok.data.url)
     assert.equal((await admin.call('PUT', `/api/categories/${cat.id}`, { name: cat.name, image: 'https://evil.example/x.png' })).data.error, 'err.image')
   })
   it('validates and saves products (photo, prices, stock)', async () => {
-    const photo = (await admin.call('POST', '/api/uploads', undefined, { raw: form(PNG) })).data.url
+    const photo = (await admin.call('POST', '/api/uploads', { file: b64(PNG) })).data.url
     const body = { name: { en: 'Silk Scarf', ar: 'وشاح حرير' }, description: { en: 'Soft', ar: 'ناعم' }, categoryId: cat.id, price: 300, oldPrice: 400, stock: 3, available: true, image: photo }
     assert.equal((await admin.call('POST', '/api/products', { ...body, oldPrice: 100 })).data.error, 'err.oldPrice')
     assert.equal((await admin.call('POST', '/api/products', { ...body, stock: 1.5 })).data.error, 'err.number')
@@ -133,7 +143,7 @@ describe('catalog', () => {
   })
   it('replacing a photo deletes the old image', async () => {
     const old = product.image
-    const fresh = (await admin.call('POST', '/api/uploads', undefined, { raw: form(PNG) })).data.url
+    const fresh = (await admin.call('POST', '/api/uploads', { file: b64(PNG) })).data.url
     const r = await admin.call('PUT', `/api/products/${product.id}`, { ...product, categoryId: product.categoryId, image: fresh })
     assert.equal(r.data.image, fresh)
     assert.equal((await guest.call('GET', old)).status, 404)
@@ -150,8 +160,10 @@ describe('orders', () => {
     assert.equal((await guest.call('POST', '/api/orders', { items: [{ productId: product.id, qty: 1 }], customer })).status, 401)
     assert.equal((await shopper.call('POST', '/api/orders', { items: [], customer })).data.error, 'cart.empty')
     assert.equal((await shopper.call('POST', '/api/orders', { items: [{ productId: product.id, qty: 1 }], customer: { ...customer, phone: '' } })).data.error, 'err.invalid')
-    const r = await shopper.call('POST', '/api/orders', { items: [{ productId: product.id, qty: 2, price: 1 }], customer, total: 1 })
+    outbox.length = 0
+    const r = await shopper.call('POST', '/api/orders', { items: [{ productId: product.id, qty: 2, price: 1 }], customer, total: 1, lang: 'ar' })
     assert.equal(r.status, 201)
+    assert.equal(r.data.emailSent, true)
     order = r.data.order
     assert.equal(order.total, 600)
     assert.equal(order.number, 'Z2A-1001')
@@ -188,6 +200,65 @@ describe('orders', () => {
     assert.equal(again.status, 409)
     assert.equal((await guest.call('GET', `/api/products/${product.id}`)).data.stock, 2)
     assert.equal((await admin.call('PATCH', `/api/orders/${order.id}/status`, { status: 'pending' })).data.error, 'err.locked')
+  })
+})
+
+describe('order e-mails', () => {
+  it('the customer (in their language) and the store both get an e-mail, with the right details', async () => {
+    const mine = outbox.filter((m) => m.subject.includes('Z2A-1001')) // (later orders also send e-mails)
+    assert.equal(mine.length, 2)
+    const toCustomer = mine.find((m) => m.to[0].address === 'sam@test.com')
+    const toStore = mine.find((m) => m.to[0].address === 'store@z2a.test')
+    assert.ok(toCustomer && toStore)
+    assert.match(toCustomer.subject, /Z2A-1001/)
+    assert.match(toCustomer.subject, /طلبك/)               // Arabic because the customer used the Arabic site
+    assert.match(toCustomer.html, /dir="rtl"/)
+    assert.match(toCustomer.html, /وشاح حرير/)              // Arabic product name
+    assert.match(toCustomer.html, /https:\/\/shop\.example\/orders/)
+    assert.match(toStore.subject, /New order Z2A-1001/)      // store language defaults to English
+    assert.match(toStore.html, /12 Tahrir St/)
+    assert.match(toStore.html, /01000000000/)
+    assert.match(toStore.html, /sam@test\.com/)
+    assert.equal(toStore.replyTo[0].address, 'sam@test.com')
+    assert.match(toStore.html, /shop\.example\/admin/)
+    assert.match(toStore.html, /\/api\/images\/[0-9a-f]{24}\?size=small/) // product photo inside the e-mail
+  })
+  it('customer text is escaped in e-mails (no HTML / header injection)', async () => {
+    outbox.length = 0
+    const evil = { name: 'Sam <script>alert(1)</script>', phone: '01000000000', city: 'Cairo', address: '<img src=x onerror=alert(1)> Street', notes: 'line1\nBcc: attacker@evil.test' }
+    const r = await shopper.call('POST', '/api/orders', { items: [{ productId: (await guest.call('GET', '/api/products')).data.find((p) => p.stock > 0).id, qty: 1 }], customer: evil })
+    assert.equal(r.status, 201)
+    const html = outbox.map((m) => m.html).join('')
+    assert.ok(!html.includes('<script>alert(1)'))
+    assert.ok(!html.includes('<img src=x'))
+    assert.match(html, /&lt;script&gt;/)
+    assert.ok(outbox.every((m) => !/attacker@evil\.test/.test(JSON.stringify(m.to))))
+  })
+  it('admin sees the e-mail status and can resend; customers never see it', async () => {
+    const list = (await admin.call('GET', '/api/orders')).data
+    assert.equal(list.find((o) => o.id === order.id).mail.customer, 'sent')
+    assert.equal(list.find((o) => o.id === order.id).mail.store, 'sent')
+    assert.equal((await shopper.call('GET', '/api/orders/mine')).data[0].mail, undefined)
+    outbox.length = 0
+    const again = await admin.call('POST', `/api/orders/${order.id}/resend-email`, { to: 'store' })
+    assert.equal(again.status, 200)
+    assert.equal(outbox.length, 1)
+    assert.equal(outbox[0].to[0].address, 'store@z2a.test')
+    assert.equal((await shopper.call('POST', `/api/orders/${order.id}/resend-email`, {})).status, 403)
+  })
+  it('contact form: validates, e-mails the store with reply-to, ignores bots', async () => {
+    outbox.length = 0
+    assert.equal((await guest.call('POST', '/api/contact', { name: 'Lina', email: 'bad', message: 'hello there' })).status, 400)
+    const ok = await guest.call('POST', '/api/contact', { name: 'Lina <b>', email: 'lina@test.com', message: 'Do you ship to Alexandria?' })
+    assert.equal(ok.status, 200)
+    assert.equal(outbox.length, 1)
+    assert.equal(outbox[0].to[0].address, 'store@z2a.test')
+    assert.equal(outbox[0].replyTo[0].address, 'lina@test.com')
+    assert.match(outbox[0].html, /Do you ship to Alexandria\?/)
+    assert.match(outbox[0].html, /&lt;b&gt;/)
+    outbox.length = 0
+    assert.equal((await guest.call('POST', '/api/contact', { name: 'bot', email: 'b@b.com', message: 'spam spam', website: 'http://spam' })).status, 200)
+    assert.equal(outbox.length, 0)
   })
 })
 

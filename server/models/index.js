@@ -33,22 +33,32 @@ export const Order = model('Order', new Schema({
   number: { type: String, required: true },
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   customer: {
-    name: String, phone: String, city: String, address: String, notes: { type: String, default: '' },
+    name: String, phone: String, email: String, city: String, address: String, notes: { type: String, default: '' },
   },
+  lang: { type: String, enum: ['en', 'ar'], default: 'en' }, // language of the customer's confirmation e-mail
   items: [{
     _id: false,
     product: { type: Schema.Types.ObjectId },
     name: text,        // snapshot: later edits never change old orders
     price: Number,
     qty: Number,
+    image: { type: String, default: '' }, // only used for the e-mail
   }],
+  // result of the e-mails sent for this order: sent | failed | skipped
+  mail: {
+    customer: { type: String, default: 'skipped' },
+    store: { type: String, default: 'skipped' },
+    error: { type: String, default: '' },
+    at: { type: Date },
+  },
   total: { type: Number, required: true },
   payment: { type: String, default: 'cod' },
   status: { type: String, enum: ORDER_STATUSES, default: 'pending', index: true },
 }, { timestamps: { createdAt: true, updatedAt: false } }))
 
 export const Image = model('Image', new Schema({
-  data: { type: Buffer, required: true },
+  data: { type: Buffer, required: true },       // full size photo
+  thumb: { type: Buffer },                      // small copy (about 480px wide) for phones and lists
   contentType: { type: String, required: true },
 }, { timestamps: { createdAt: true, updatedAt: false } }))
 

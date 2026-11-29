@@ -11,6 +11,7 @@ import { loadUser } from './middleware/auth.js'
 import { errorHandler, sameOrigin } from './middleware/security.js'
 import auth from './routes/auth.js'
 import admin from './routes/admin.js'
+import contact from './routes/contact.js'
 import { categories, products } from './routes/catalog.js'
 import orders from './routes/orders.js'
 import users from './routes/users.js'
@@ -35,6 +36,7 @@ export function createApp() {
     },
   }))
   app.use(compression())
+  app.use('/api/uploads', express.json({ limit: '6mb' })) // photos arrive as base64 JSON
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
   app.use('/api', sameOrigin, loadUser)
@@ -48,6 +50,7 @@ export function createApp() {
   app.use('/api/uploads', uploads)
   app.use('/api/images', images)
   app.use('/api/admin', admin)
+  app.use('/api/contact', contact)
   app.use('/api', (_req, res) => res.status(404).json({ error: 'err.notFound' }))
 
   // Production: serve the built website (npm run build) and send every page to index.html

@@ -1,38 +1,54 @@
-# Z2A Store — Vercel deployment
+# Deploy on Vercel (website + API in ONE project)
 
-This folder is adapted for Vercel serverless deployment while keeping the original local/Railway entrypoint (`server/index.js`).
+How it works: Vercel serves the built website (`dist/`) and runs `api/index.js` as a Function; `vercel.json` sends every
+`/api/...` request to that function and every other URL to `index.html`. Same domain = login cookies just work.
 
-## Before deploy
+> ⚠️ **Secrets first.** If a real MongoDB password or `JWT_SECRET` was ever written in `.env.example`, in the code, in a zip you
+> shared or pushed to GitHub, treat it as leaked: in Atlas → *Database Access* → edit the user → **new password**, and make a
+> **new** `JWT_SECRET`. Real values belong only in Vercel → Settings → Environment Variables (and your local `.env`, which git ignores).
 
-1. **Rotate the MongoDB credentials and JWT secret.** The original `.env.example` contained credential-looking values. Do not reuse them; create a new MongoDB Atlas database user/password and a fresh JWT secret.
-2. Confirm MongoDB Atlas Network Access allows Vercel connections (for quick setup, Atlas IP allow-list may be set to `0.0.0.0/0`; use a strong DB password and least-privilege database user).
-3. Push this folder's contents to a GitHub repo (or update your existing repo with these changes).
+## 1. MongoDB Atlas
+1. Create a free cluster (M0) → **Database Access**: create a user (letters+numbers password) → **Network Access**: add **`0.0.0.0/0`** (Vercel has no fixed IP).
+2. **Connect → Drivers**: copy the string and add the database name `/z2a` before the `?`:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/z2a?retryWrites=true&w=majority`
 
-## Vercel setup
+## 2. GitHub → Vercel
+1. Push the project to a **private** GitHub repo (`.env` is ignored, good).
+2. vercel.com → **Add New → Project** → import the repo. Settings are read from `vercel.json`
+   (Framework: Vite, build `npm run build`, output `dist`).
 
-1. Import the repository in Vercel.
-2. Framework preset: **Vite** (or leave automatic detection).
-3. Build command: `npm run build`.
-4. Output directory: `dist`.
-5. Root directory: project root (where package.json is located).
-6. In **Settings → Environment Variables**, add:
-   - `MONGODB_URI` — new MongoDB Atlas connection URI, including the database name.
-   - `JWT_SECRET` — generate a new long random secret (at least 32 characters).
-   - `NODE_ENV` — `production`.
-   - `TRUST_PROXY` — `true`.
-   - `SEED_DEMO` — optional, normally `false`; set `true` only if you want demo data inserted when both categories/products are empty.
-   - `OWNER_EMAIL` — optional, the email that will become Owner on registration.
-7. Deploy.
+## 3. Environment Variables (Project → Settings → Environment Variables → Production)
+| Name | Value |
+|---|---|
+| `MONGODB_URI` | the Atlas string from step 1 |
+| `JWT_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `OWNER_EMAIL` | your e-mail (becomes Owner when you register) |
+| `SEED_DEMO` | `true` for the very first deploy only (demo products), then delete it |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `MAIL_FROM` | your mail account (README section 3) |
+| `STORE_EMAIL` | where new-order alerts go |
+| `PUBLIC_URL` | optional: your custom domain, e.g. `https://www.z2a.com` (otherwise the Vercel URL is used) |
 
+Then **Deploy** (after changing variables you must **Redeploy**).
 
-## API verification
+## 4. Check
+1. Open `https://YOUR-APP.vercel.app/api/health` → must show `{"ok":true,"db":true}`.
+2. Register with `OWNER_EMAIL` → you are the Owner → Dashboard → add products, upload photos.
+3. Place a test order → both e-mails arrive, and Dashboard → Orders → Details shows **sent**.
 
-After deployment, open `/api/health`. It should return JSON such as `{"ok":true,"db":true}`. If it returns `db:false` or a 503, check the Atlas URI and Atlas Network Access.
+## If something fails
+| Symptom | Fix |
+|---|---|
+| Red "cannot reach the server" bar / `/api/health` fails | Vercel → Project → **Logs**. Usually `MONGODB_URI` wrong or `0.0.0.0/0` missing in Atlas |
+| Function crashes at start, log mentions `JWT_SECRET` | add `JWT_SECRET` and redeploy |
+| `/shop` or `/admin` gives 404 after refresh | `vercel.json` missing in the repo root |
+| Login works but you are signed out on refresh | open the site by `https` (cookies are Secure) |
+| Photo upload says too large | limit is 3 MB per photo after cropping (the cropper keeps it far smaller); Vercel itself refuses bodies over ~4.5 MB |
+| E-mails say "failed" in the dashboard | read the error there (wrong app password / port), fix the variables, redeploy, press **Send again** |
+| Slow first request after a quiet period | normal "cold start" of serverless functions |
 
-## Notes
+Limits to know: serverless functions have a request-body limit (~4.5 MB) and a time limit (set to 30 s in `vercel.json`);
+photos are stored inside MongoDB and served through the function with a one-year CDN cache. For a very large catalogue move photos to
+a service like Vercel Blob / Cloudinary.
 
-- The API is served from Vercel Functions via `api/index.js`.
-- The frontend is built to `dist`; Vercel serves the static assets and the rewrite sends non-API routes to `index.html` for React Router.
-- Uploaded product images are stored in MongoDB, not the function filesystem, so they persist between deployments.
-- The Vercel function has a request-size limit; image uploads larger than Vercel's platform request limit can fail even though the app's Multer limit is 5 MB. If uploads fail, use smaller images or move uploads to a dedicated object-storage service.
-- `server/index.js` remains unchanged for local and traditional Node hosting.
+Not covered here: everything was tested locally against a real MongoDB-compatible server (including running `api/index.js` the way
+Vercel does), but not on Vercel itself, so if Vercel behaves differently send me the log line.

@@ -5,17 +5,26 @@ import Icon from './Icons.jsx'
 import CategoryCard from './CategoryCard.jsx'
 
 const GAP = 16
-const SPEED = 0.04 // px per millisecond (about 40px per second)
+const SPEED = 0.04      // auto glide: px per millisecond (about 40px per second)
+const GLIDE_MS = 520    // duration of one arrow-button move
 
-// Home slider. It glides by itself in a seamless loop (the list is repeated),
-// pauses while you hover / touch / use the keyboard, and still has arrow buttons + drag/scroll.
+const ease = (t) => 1 - Math.pow(1 - t, 3) // easeOutCubic
+
+// Home slider.
+//  * glides by itself in a seamless loop (the list is repeated),
+//  * pauses while you hover / touch / use the keyboard,
+//  * arrow buttons move exactly one card, and you can still drag / scroll with the mouse or finger.
+//
+// One animation loop owns the scroll position (`pos` = distance from the start, always positive):
+// the buttons only ask the loop for a "glide", so nothing fights over `scrollLeft`.
 export default function Categories() {
   const { t, lang } = useApp()
   const { categories } = useStore()
   const track = useRef(null)
   const paused = useRef(false)
   const resumeTimer = useRef(0)
-  const dir = lang === 'ar' ? -1 : 1 // scrollLeft is negative in RTL
+  const glide = useRef(null) // { from, to, start } while an arrow-button move is running
+  const dir = lang === 'ar' ? -1 : 1 // scrollLeft is negative in RTL pages
   const n = categories.length
   // enough copies of the list so the loop never shows an empty gap (cards are at least ~216px wide)
   const copies = Math.max(3, Math.ceil((2 * 1200) / (Math.max(n, 1) * 216)) + 1)
@@ -25,7 +34,8 @@ export default function Categories() {
     if (!el || n === 0) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const setWidth = () => el.scrollWidth / copies
-    let pos = setWidth() // start inside the middle copy so we can also scroll backwards
+    let pos = setWidth() // start inside the middle copy so we can also go backwards
+    let written = pos
     el.scrollLeft = dir * pos
     let last = performance.now()
     let raf = 0
@@ -35,12 +45,30 @@ export default function Categories() {
       last = now
       const w = setWidth()
       if (w > 0) {
+        // the user dragged / scrolled / used the wheel: adopt that position and stop any glide
         const actual = Math.abs(el.scrollLeft)
-        if (Math.abs(actual - pos) > 2) pos = actual // the user scrolled / dragged / clicked an arrow
-        if (!paused.current && !reduce) pos += SPEED * dt
-        if (pos >= 2 * w) pos -= w // keep the position inside the middle copy: the jump is invisible
-        else if (pos < w) pos += w
-        el.scrollLeft = dir * pos
+        if (Math.abs(actual - written) > 2) {
+          pos = actual
+          glide.current = null
+        }
+        const g = glide.current
+        if (g) {
+          const k = Math.min((now - g.start) / GLIDE_MS, 1)
+          pos = g.from + (g.to - g.from) * ease(k)
+          if (k >= 1) glide.current = null
+        } else if (!paused.current && !reduce) {
+          pos += SPEED * dt
+        }
+        // keep the position inside the middle copy: the jump to an identical copy is invisible
+        if (pos >= 2 * w) { pos -= w; if (g) { g.from -= w; g.to -= w } }
+        else if (pos < w) { pos += w; if (g) { g.from += w; g.to += w } }
+        // write only when we moved ourselves (never while the user is dragging)
+        if (g || (!paused.current && !reduce) || Math.abs(pos - actual) > 2) {
+          el.scrollLeft = dir * pos
+          written = Math.abs(el.scrollLeft)
+        } else {
+          written = actual
+        }
       }
       raf = requestAnimationFrame(tick)
     }
@@ -56,11 +84,17 @@ export default function Categories() {
     clearTimeout(resumeTimer.current)
     resumeTimer.current = setTimeout(() => { paused.current = false }, delay)
   }
+
+  // step = +1 (next) or -1 (previous): move exactly one card
   const slide = (step) => {
+    const el = track.current
+    if (!el) return
     pause()
-    const card = track.current?.querySelector('.cat-card')
-    track.current?.scrollBy({ left: step * dir * ((card?.offsetWidth ?? 240) + GAP), behavior: 'smooth' })
-    resume(2500)
+    const card = el.querySelector('.cat-card')
+    const distance = (card?.offsetWidth ?? 240) + GAP
+    const from = Math.abs(el.scrollLeft)
+    glide.current = { from, to: from + step * distance, start: performance.now() }
+    resume(2500) // keep still for a moment, then continue gliding
   }
 
   if (n === 0) return null
@@ -74,10 +108,10 @@ export default function Categories() {
             <p>{t('cat.subtitle')}</p>
           </div>
           <div className="slider-controls">
-            <button className="icon-btn icon-btn--ring" onClick={() => slide(-1)} aria-label={t('cat.prev')}>
+            <button type="button" className="icon-btn icon-btn--ring" onClick={() => slide(-1)} aria-label={t('cat.prev')}>
               <span className="chev chev--prev"><Icon name="chevron" /></span>
             </button>
-            <button className="icon-btn icon-btn--ring" onClick={() => slide(1)} aria-label={t('cat.next')}>
+            <button type="button" className="icon-btn icon-btn--ring" onClick={() => slide(1)} aria-label={t('cat.next')}>
               <span className="chev chev--next"><Icon name="chevron" /></span>
             </button>
           </div>

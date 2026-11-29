@@ -31,10 +31,9 @@ export default function Caregores() {
       <section className="section">
         <div className="container">
           <Link to="/categories" className="back-link">← {t('categories.all')}</Link>
-          <div className="cat-banner">
-            <Photo src={category.image} alt="" className="cat-banner__img" />
-            <span className="cat-banner__shade" />
-            <div className="cat-banner__text">
+          <div className="cat-head">
+            <Photo src={category.image} alt={tr(category.name)} className="cat-head__img" priority sizes="140px" />
+            <div>
               <h1>{tr(category.name)}</h1>
               <p>{list.length} {t('common.items')}</p>
             </div>

@@ -78,7 +78,7 @@ export default function AdminOrders() {
                     </td>
                   </tr>
                   {open === o.id && (
-                    <tr className="row-detail"><td colSpan={6}><OrderDetails order={o} /></td></tr>
+                    <tr className="row-detail"><td colSpan={6}><OrderDetails order={o} staff /></td></tr>
                   )}
                 </Fragment>
               ))}

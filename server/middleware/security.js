@@ -19,8 +19,8 @@ export function sameOrigin(req, _res, next) {
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, _next) {
   if (err.key) return res.status(err.status || 400).json({ error: err.key })
-  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'err.imageSize' })
-  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') return res.status(400).json({ error: 'err.invalid' })
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'err.imageSize' })
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'err.invalid' })
   if (err.code === 11000) return res.status(409).json({ error: err.keyPattern?.email ? 'auth.exists' : 'err.invalid' })
   if (err.name === 'CastError' || err.name === 'ValidationError') return res.status(400).json({ error: 'err.invalid' })
   console.error(`[error] ${req.method} ${req.originalUrl}`, err)

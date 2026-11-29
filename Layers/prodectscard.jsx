@@ -5,9 +5,9 @@ import { discountOf, isInStock } from '../src/helpers.js'
 import Photo from './Photo.jsx'
 
 // Product photo (or the branded placeholder until a photo is uploaded).
-export function ProductMedia({ product, className = '' }) {
+export function ProductMedia({ product, className = '', ...rest }) {
   const { tr } = useApp()
-  return <Photo src={product.image} alt={tr(product.name)} className={className} />
+  return <Photo src={product.image} alt={tr(product.name)} className={className} {...rest} />
 }
 
 // Product card with two buttons: View (item page) and Add to cart.

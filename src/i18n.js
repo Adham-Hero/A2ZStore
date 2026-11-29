@@ -233,7 +233,41 @@ const rows = [
   ['err.notFound', 'Not found.', 'غير موجود.'],
   ['err.unauthorized', 'Please sign in first.', 'من فضلك سجّل الدخول أولًا.'],
   ['err.rate', 'Too many attempts. Please wait a few minutes.', 'محاولات كثيرة. انتظر بضع دقائق.'],
-  ['err.imageSize', 'The photo is too large (max 5 MB).', 'الصورة كبيرة جدًا (الحد الأقصى 5 ميجا).'],
+  ['err.imageSize', 'The photo is too large (max 3 MB).', 'الصورة كبيرة جدًا (الحد الأقصى 3 ميجا).'],
+
+  // hero
+  ['hero.scroll', 'Scroll down', 'انزل للأسفل'],
+
+  // photo cropper
+  ['crop.title', 'Adjust photo', 'ضبط الصورة'],
+  ['crop.hint', 'Drag to move · scroll, pinch or use the slider to zoom', 'اسحب للتحريك · استخدم العجلة أو القرص بإصبعين أو المنزلق للتكبير'],
+  ['crop.frame', 'Photo frame', 'إطار الصورة'],
+  ['crop.zoom', 'Zoom', 'تكبير'],
+  ['crop.zoomIn', 'Zoom in', 'تكبير'],
+  ['crop.zoomOut', 'Zoom out', 'تصغير'],
+  ['crop.rotateL', 'Rotate left', 'تدوير يسار'],
+  ['crop.rotateR', 'Rotate right', 'تدوير يمين'],
+  ['crop.fill', 'Fill the frame', 'ملء الإطار'],
+  ['crop.fit', 'Fit whole photo', 'إظهار الصورة كاملة'],
+  ['crop.reset', 'Reset', 'إعادة ضبط'],
+  ['crop.ratio', 'Every photo is shown in this 4:5 shape, so customers see exactly this picture on phones, tablets and computers.', 'كل الصور تُعرض بهذا الشكل (4:5) فيرى العملاء نفس الصورة بالظبط على الموبايل والتابلت والكمبيوتر.'],
+  ['crop.use', 'Use this photo', 'استخدم هذه الصورة'],
+  ['crop.retry', 'Try again', 'حاول مرة أخرى'],
+  ['crop.broken', 'The saved photo could not be loaded. Please upload it again.', 'تعذّر تحميل الصورة المحفوظة. من فضلك ارفعها مرة أخرى.'],
+  ['err.imageBig', 'This photo file is too large (max 30 MB).', 'ملف الصورة كبير جدًا (الحد الأقصى 30 ميجا).'],
+
+  // e-mails
+  ['err.mailOff', 'Messages cannot be sent right now. Please call or e-mail us.', 'تعذّر إرسال الرسائل حاليًا. من فضلك اتصل بنا أو راسلنا بالإيميل.'],
+  ['contact.unavailable', 'We could not send your message right now. Please call or e-mail us directly.', 'تعذّر إرسال رسالتك الآن. من فضلك اتصل بنا أو راسلنا مباشرة.'],
+  ['checkout.emailSent', 'A confirmation e-mail was sent to {email}.', 'أرسلنا رسالة تأكيد إلى {email}.'],
+  ['mail.title', 'E-mails', 'الإيميلات'],
+  ['mail.customer', 'Customer', 'العميل'],
+  ['mail.store', 'Store', 'المتجر'],
+  ['mail.sent', 'sent', 'تم الإرسال'],
+  ['mail.failed', 'failed', 'فشل'],
+  ['mail.skipped', 'not sent', 'لم يُرسل'],
+  ['mail.resend', 'Send again', 'إرسال مرة أخرى'],
+  ['mail.resent', 'E-mails sent again', 'تمت إعادة إرسال الإيميلات'],
 
   // footer / 404
   ['foot.follow', 'Follow us', 'تابعنا'],
