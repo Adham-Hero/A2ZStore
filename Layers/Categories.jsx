@@ -10,33 +10,74 @@ const GLIDE_MS = 520    // duration of one arrow-button move
 
 const ease = (t) => 1 - Math.pow(1 - t, 3) // easeOutCubic
 
-// Home slider.
-//  * glides by itself in a seamless loop (the list is repeated),
-//  * pauses while you hover / touch / use the keyboard,
-//  * arrow buttons move exactly one card, and you can still drag / scroll with the mouse or finger.
-//
-// One animation loop owns the scroll position (`pos` = distance from the start, always positive):
-// the buttons only ask the loop for a "glide", so nothing fights over `scrollLeft`.
+// RTL scrollLeft behaves differently between browser engines. Detect its model
+// once so the carousel uses one consistent, positive position internally.
+function detectRtlScrollType() {
+  const outer = document.createElement('div')
+  const inner = document.createElement('div')
+  outer.dir = 'rtl'
+  outer.style.cssText = 'position:absolute;top:-9999px;width:4px;height:1px;overflow:scroll;'
+  inner.style.cssText = 'width:8px;height:1px;'
+  outer.appendChild(inner)
+  document.body.appendChild(outer)
+
+  let type
+  if (outer.scrollLeft > 0) {
+    type = 'default'
+  } else {
+    outer.scrollLeft = 1
+    type = outer.scrollLeft === 0 ? 'negative' : 'reverse'
+  }
+
+  outer.remove()
+  return type
+}
+
+function readPosition(el, rtl, rtlType) {
+  if (!rtl) return el.scrollLeft
+  const max = Math.max(0, el.scrollWidth - el.clientWidth)
+  if (rtlType === 'negative') return -el.scrollLeft
+  if (rtlType === 'default') return max - el.scrollLeft
+  return el.scrollLeft // reverse
+}
+
+function writePosition(el, position, rtl, rtlType) {
+  if (!rtl) {
+    el.scrollLeft = position
+    return
+  }
+  const max = Math.max(0, el.scrollWidth - el.clientWidth)
+  if (rtlType === 'negative') el.scrollLeft = -position
+  else if (rtlType === 'default') el.scrollLeft = max - position
+  else el.scrollLeft = position // reverse
+}
+
+// Home slider: one animation loop owns the scroll position. The carousel can
+// still be dragged/touched, and the infinite loop remains stable in RTL/LTR.
 export default function Categories() {
   const { t, lang } = useApp()
   const { categories } = useStore()
   const track = useRef(null)
   const paused = useRef(false)
   const resumeTimer = useRef(0)
-  const glide = useRef(null) // { from, to, start } while an arrow-button move is running
-  const dir = lang === 'ar' ? -1 : 1 // scrollLeft is negative in RTL pages
+  const glide = useRef(null)
+  const rtlTypeRef = useRef('ltr')
+  const rtl = lang === 'ar'
   const n = categories.length
-  // enough copies of the list so the loop never shows an empty gap (cards are at least ~216px wide)
   const copies = Math.max(3, Math.ceil((2 * 1200) / (Math.max(n, 1) * 216)) + 1)
 
   useEffect(() => {
     const el = track.current
     if (!el || n === 0) return
+
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const rtlType = rtl ? detectRtlScrollType() : 'ltr'
+    rtlTypeRef.current = rtlType
     const setWidth = () => el.scrollWidth / copies
-    let pos = setWidth() // start inside the middle copy so we can also go backwards
+    let pos = setWidth()
     let written = pos
-    el.scrollLeft = dir * pos
+    writePosition(el, pos, rtl, rtlType)
+
     let last = performance.now()
     let raf = 0
 
@@ -44,13 +85,14 @@ export default function Categories() {
       const dt = Math.min(now - last, 64)
       last = now
       const w = setWidth()
+
       if (w > 0) {
-        // the user dragged / scrolled / used the wheel: adopt that position and stop any glide
-        const actual = Math.abs(el.scrollLeft)
+        const actual = readPosition(el, rtl, rtlType)
         if (Math.abs(actual - written) > 2) {
           pos = actual
           glide.current = null
         }
+
         const g = glide.current
         if (g) {
           const k = Math.min((now - g.start) / GLIDE_MS, 1)
@@ -59,42 +101,49 @@ export default function Categories() {
         } else if (!paused.current && !reduce) {
           pos += SPEED * dt
         }
-        // keep the position inside the middle copy: the jump to an identical copy is invisible
-        if (pos >= 2 * w) { pos -= w; if (g) { g.from -= w; g.to -= w } }
-        else if (pos < w) { pos += w; if (g) { g.from += w; g.to += w } }
-        // write only when we moved ourselves (never while the user is dragging)
+
+        if (pos >= 2 * w) {
+          pos -= w
+          if (g) { g.from -= w; g.to -= w }
+        } else if (pos < w) {
+          pos += w
+          if (g) { g.from += w; g.to += w }
+        }
+
         if (g || (!paused.current && !reduce) || Math.abs(pos - actual) > 2) {
-          el.scrollLeft = dir * pos
-          written = Math.abs(el.scrollLeft)
+          writePosition(el, pos, rtl, rtlType)
+          written = readPosition(el, rtl, rtlType)
         } else {
           written = actual
         }
       }
+
       raf = requestAnimationFrame(tick)
     }
+
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [n, copies, dir])
+  }, [n, copies, rtl])
 
   const pause = () => {
     clearTimeout(resumeTimer.current)
     paused.current = true
   }
+
   const resume = (delay = 0) => {
     clearTimeout(resumeTimer.current)
     resumeTimer.current = setTimeout(() => { paused.current = false }, delay)
   }
 
-  // step = +1 (next) or -1 (previous): move exactly one card
   const slide = (step) => {
     const el = track.current
     if (!el) return
     pause()
     const card = el.querySelector('.cat-card')
     const distance = (card?.offsetWidth ?? 240) + GAP
-    const from = Math.abs(el.scrollLeft)
+    const from = readPosition(el, rtl, rtlTypeRef.current)
     glide.current = { from, to: from + step * distance, start: performance.now() }
-    resume(2500) // keep still for a moment, then continue gliding
+    resume(2500)
   }
 
   if (n === 0) return null
