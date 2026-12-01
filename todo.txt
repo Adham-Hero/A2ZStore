@@ -1,9 +1,0 @@
-slider bar buttons not working
-
-hero section edit // try to make insted of the 3d herosection  / make it transparent with our logo name and slogan // try to git the style i mean and do something like that and we will put a vedio in the background like the brands website do // tanspernt with blur with slogan and logo name and the transpernt screen is a vedio behind it 
-
-we want to make the order sent to us and the customer viaa e-mail
-
-and make sure uploding the photos dosent have any issus with showen to the customers when someone uplode the photo
-
-be able to adjust photo size and crop before uplode it and make sure the photo it will be fully showen and responsive also with the same view in all devices with no issues 
