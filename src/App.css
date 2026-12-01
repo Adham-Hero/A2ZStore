@@ -3245,3 +3245,212 @@ html.no-scroll body {
     );
   }
 }
+
+/* =========================================================
+   MOBILE VIEWPORT FIX — appended responsive safety layer
+   ========================================================= */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#root, #root > main, main, section, article, aside,
+.container, .section, .card, .row, .grid, .cat-grid,
+.contact, .about, .checkout, .pdp, .auth, .auth__main {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+input, textarea, select {
+  width: 100%;
+  max-width: 100%;
+}
+[class*="grid"], [class*="__inner"], [class*="__content"], [class*="__body"] {
+  min-width: 0;
+}
+.flex, [class*="flex"] {
+  min-width: 0;
+}
+
+/* Prevent long labels, prices, URLs and IDs from widening the viewport */
+h1, h2, h3, h4, p, span, label, a, li, strong, small, code {
+  overflow-wrap: anywhere;
+}
+pre, code {
+  max-width: 100%;
+  overflow-x: auto;
+}
+table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Images/media stay within their parent cards */
+.photo-box, .cat-card__img, .offer__img, .pdp__media,
+.hero__media, .hero__video, .hero video {
+  max-width: 100%;
+  min-width: 0;
+}
+.hero video, .hero img {
+  object-fit: cover;
+}
+
+/* Forms and buttons never push beyond a narrow device */
+.form, .form__row, .form label, .form input, .form textarea,
+.auth__card, .card, .btn, .btn--block {
+  min-width: 0;
+  max-width: 100%;
+}
+.btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Modal / drawer viewport fit */
+.modal, .modal__box, .cropper__box, .drawer__panel {
+  max-width: calc(100vw - 1rem);
+}
+.drawer__panel {
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}
+.modal {
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+/* Tablet and phone layouts */
+@media (max-width: 768px) {
+  .about, .contact, .checkout, .pdp, .auth,
+  .section__inner, .contact__inner {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .container {
+    width: calc(100% - 2rem);
+  }
+  .section__head {
+    gap: 0.75rem;
+  }
+  .hero__actions {
+    flex-wrap: wrap;
+  }
+  .hero__actions .btn {
+    min-width: 0;
+    flex: 1 1 130px;
+  }
+  .form__row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .checkout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pdp {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .contact {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .auth__main {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+  .section__head, .cat-head {
+    flex-wrap: wrap;
+  }
+  .cat-head > *, .section__head > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Compact phones */
+@media (max-width: 430px) {
+  .container {
+    width: calc(100% - 1.25rem);
+  }
+  .section {
+    padding-block: 2rem;
+  }
+  .hero {
+    min-height: min(600px, calc(100dvh - var(--nav-h)));
+    padding-inline: 0.5rem;
+  }
+  .hero__glass {
+    width: 100%;
+    padding: 1.1rem 0.8rem;
+  }
+  .hero__actions .btn {
+    flex-basis: 100%;
+  }
+  .grid, .cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.6rem;
+  }
+  .card, .offer {
+    padding: 0.75rem;
+  }
+  .cat-head__img {
+    width: 72px;
+    flex: 0 0 auto;
+  }
+  .pdp__buy, .pdp__buy .btn, .offer__actions {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pdp__buy .btn {
+    flex: 1 1 100%;
+  }
+  .summary__line {
+    align-items: flex-start;
+  }
+  .nav__inner {
+    gap: 0.3rem;
+  }
+  .nav__brand {
+    max-width: 42%;
+  }
+  .nav__actions {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Very narrow phones: avoid cramped two-column product cards */
+@media (max-width: 340px) {
+  .grid, .cat-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .container {
+    width: calc(100% - 1rem);
+  }
+  .hero__glass {
+    padding-inline: 0.65rem;
+  }
+  .nav__brand {
+    max-width: 38%;
+  }
+  .logo__name {
+    font-size: 0.95rem;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .btn {
+    padding-inline: 0.7rem;
+  }
+}
+
+/* Safe area and fixed bottom elements on modern phones */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
