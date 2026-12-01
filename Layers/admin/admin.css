@@ -38,3 +38,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .role { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: rgba(138, 153, 173, 0.2); }
 .role--owner { background: var(--gold); color: var(--navy); }
 .role--admin { background: rgba(30, 58, 95, 0.25); }
+
+/* Mobile admin layout: keep the dashboard usable without page-level overflow. */
+@media (max-width: 560px) {
+  .tabs { gap: .35rem; }
+  .tab { padding: .45rem .75rem; font-size: .9rem; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .stat { padding: .8rem; min-width: 0; }
+  .stat strong { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: .4rem; margin-inline: -.4rem; }
+  .inline-add { flex-wrap: wrap; min-width: 0; }
+  .inline-add input { min-width: 0; }
+  .photo { gap: .6rem; }
+}
