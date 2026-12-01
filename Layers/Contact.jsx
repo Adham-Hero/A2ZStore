@@ -27,7 +27,7 @@ export default function Contact() {
   return (
     <section id="contact" className="section section--alt">
       <div className="container contact">
-        <div>
+        <div className="contact__info">
           <h2>{t('contact.title')}</h2>
           <p>{t('contact.subtitle')}</p>
           <ul className="contact__list">
@@ -37,7 +37,7 @@ export default function Contact() {
           </ul>
         </div>
 
-        <form className="card form" onSubmit={submit}>
+        <form className="card form contact__form" onSubmit={submit}>
           <label>
             {t('contact.name')}
             <input name="name" type="text" required maxLength={100} autoComplete="name" />

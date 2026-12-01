@@ -906,56 +906,130 @@ a {
 }
 
 
-/* ================= CONTACT ================= */
+/* ================= CONTACT — RESPONSIVE FIX ================= */
 
 .contact {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-  gap: 2rem;
+  gap: clamp(1rem, 3vw, 2rem);
   align-items: start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: clip;
 }
 
-.contact h2 {
+.contact__info,
+.contact__form {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.contact__info {
+  overflow-wrap: anywhere;
+}
+
+.contact__info h2 {
   font-size: clamp(1.6rem, 3vw, 2.2rem);
+  max-width: 100%;
 }
 
 .contact__list {
   list-style: none;
   padding: 0;
   margin: 1.5rem 0 0;
-
   display: grid;
   gap: 1rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .contact__list li {
   display: flex;
   gap: 0.9rem;
-  align-items: center;
+  align-items: flex-start;
   min-width: 0;
+  max-width: 100%;
 }
 
 .contact__list svg {
   color: var(--gold);
-  flex: none;
+  flex: 0 0 auto;
 }
 
-.contact__list span {
+.contact__list li > span {
   display: grid;
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .contact__list b {
   font-size: 0.8rem;
   color: var(--text-soft);
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contact__form {
+  box-sizing: border-box;
+  justify-self: stretch;
+  align-self: start;
+  overflow: clip;
+}
+
+.contact__form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.contact__form label {
+  width: 100%;
+  min-width: 0;
+}
+
+.contact__form input:not(.hp-field),
+.contact__form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.contact__form textarea {
+  min-height: 7rem;
+}
+
+.contact__form button {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 800px) {
   .contact {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    overflow: visible;
+  }
+  .contact__form {
+    justify-self: stretch;
+  }
+}
+
+@media (max-width: 420px) {
+  .contact {
+    gap: 1rem;
+  }
+  .contact__form.card {
+    padding: clamp(0.85rem, 4vw, 1rem);
+  }
+  .contact__form button {
+    width: 100%;
+    justify-self: stretch;
   }
 }
 
@@ -3247,181 +3321,233 @@ html.no-scroll body {
 }
 
 /* =========================================================
-   MOBILE UI AUDIT — page-specific responsive refinements
+   MOBILE VIEWPORT FIX — appended responsive safety layer
    ========================================================= */
-
-/* Keep grid and flex children from imposing intrinsic width on their parents. */
-.nav__inner, .nav__brand, .nav__actions, .nav__links,
-.section__head, .page-head, .toolbar, .pdp__info,
-.pdp__buy, .checkout, .summary, .contact, .about,
-.foot__inner, .foot__contact, .foot__social,
-.order summary, .order__body, .order__info,
-.drawer__panel, .drawer__head, .drawer__body, .drawer__foot,
-.modal__box, .auth__main, .auth__card,
-.cat-head, .cat-grid, .grid, .offer, .offer__actions,
-.photo-box, .photo__side, .form, .form__row {
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#root, #root > main, main, section, article, aside,
+.container, .section, .card, .row, .grid, .cat-grid,
+.contact, .about, .checkout, .pdp, .auth, .auth__main {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+input, textarea, select {
+  width: 100%;
+  max-width: 100%;
+}
+[class*="grid"], [class*="__inner"], [class*="__content"], [class*="__body"] {
+  min-width: 0;
+}
+.flex, [class*="flex"] {
   min-width: 0;
 }
 
-
-/* Tablet nav: links become a drop-down; action row stays compact. */
-@media (max-width: 900px) {
-  .nav__inner { gap: .5rem; }
-  .nav__brand { flex: 0 1 auto; max-width: 38%; }
-  .nav__actions { flex: 0 0 auto; gap: .15rem; }
-  .nav__links { z-index: 51; }
-  .nav__links.is-open { box-shadow: var(--shadow); }
+/* Prevent long labels, prices, URLs and IDs from widening the viewport */
+h1, h2, h3, h4, p, span, label, a, li, strong, small, code {
+  overflow-wrap: anywhere;
+}
+pre, code {
+  max-width: 100%;
+  overflow-x: auto;
+}
+table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-
-/* Phones */
-@media (max-width: 560px) {
-  :root { --nav-h: 60px; }
-  .container { width: calc(100% - 1.25rem); }
-  .section { padding-block: 2rem; }
-  .page-head { gap: .5rem; }
-  .page-head h1 { font-size: clamp(1.45rem, 7vw, 2rem); }
-  .page-head p { max-width: 100%; }
-
-  /* Navbar: constrain brand and action controls so neither crowds the other. */
-  .nav__inner { gap: .25rem; }
-  .nav__brand { max-width: 36%; }
-  .nav__brand .logo { max-width: 100%; }
-  .nav__actions { gap: 0; }
-  .nav__actions > .icon-btn, .nav__actions .signin-btn { flex: 0 0 auto; }
-  .nav__actions .icon-btn { width: 34px; height: 34px; }
-  .nav__actions .signin-btn { margin-inline-start: .15rem; }
-  .nav__links { padding-inline: .75rem; }
-  .nav__links a { white-space: normal; overflow-wrap: anywhere; }
-
-  /* Home hero: readable headline, controls, and no oversized inner width. */
-  .hero { min-height: min(680px, max(480px, calc(100svh - var(--nav-h)))); padding: 1.25rem .5rem 3.75rem; }
-  .hero__glass { width: min(100%, 560px); padding: 1.1rem .85rem; gap: .7rem; }
-  .hero__glass .logo { width: 100%; max-width: 100%; }
-  .hero__slogan { font-size: clamp(.85rem, 4.4vw, 1.1rem); line-height: 1.35; letter-spacing: .08em; }
-  [dir="rtl"] .hero__slogan { letter-spacing: 0; }
-  .hero__actions { display: flex; flex-wrap: wrap; width: 100%; gap: .5rem; }
-  .hero__actions .btn { flex: 1 1 130px; min-width: 0; white-space: normal; }
-
-  /* Shop/category filters should wrap naturally instead of widening the page. */
-  .toolbar { gap: .65rem; }
-  .input { max-width: 100%; }
-  .chips { gap: .4rem; }
-  .chip { padding: .35rem .7rem; font-size: .85rem; }
-  .grid, .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-  .offer { padding: .7rem; gap: .5rem; }
-  .offer h3 { font-size: .98rem; line-height: 1.35; }
-  .offer__prices { gap: .4rem; }
-  .offer__prices strong { font-size: 1rem; }
-  .offer__prices s { font-size: .8rem; }
-  .offer__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
-  .offer__actions .btn { padding-inline: .45rem; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-
-  /* Category page title/image */
-  .cat-head { align-items: center; gap: .65rem; margin-bottom: 1.25rem; }
-  .cat-head__img { width: clamp(64px, 22vw, 84px); }
-  .cat-head h1 { font-size: clamp(1.25rem, 6vw, 1.75rem); }
-  .cat-head p { font-size: .9rem; }
-  .cat-card { flex-basis: clamp(150px, 62vw, 220px); }
-  .cat-card__body { padding: .75rem; }
-  .cat-card__name { font-size: 1.05rem; }
-
-  /* Product page actions are allowed to wrap and fill the row. */
-  .pdp { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-  .pdp h1 { font-size: clamp(1.45rem, 7vw, 2rem); }
-  .pdp__buy { display: flex; flex-wrap: wrap; gap: .55rem; width: 100%; }
-  .pdp__buy .qty { flex: 0 0 auto; }
-  .pdp__buy .btn { flex: 1 1 130px; min-width: 0; white-space: normal; }
-  .related { margin-top: 2rem; }
-
-  /* Checkout: form and summary become a single column, price stays readable. */
-  .checkout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .form__row { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-  .card { padding: 1rem; }
-  .summary__line { align-items: flex-start; gap: .5rem; }
-  .summary__line b { flex: 0 0 auto; }
-  .summary__line span { overflow-wrap: anywhere; }
-
-  /* Orders: flexible summary and details rows. */
-  .order summary { justify-content: flex-start; gap: .5rem; }
-  .order summary > * { min-width: 0; max-width: 100%; }
-  .order__items li { flex-wrap: wrap; align-items: flex-start; }
-  .order__items li span { flex: 1 1 150px; }
-  .order__info div { align-items: flex-start; }
-  .order__info dt { flex: 0 0 min(90px, 32%); min-width: 0; }
-  .order__info dd { flex: 1 1 160px; }
-
-  /* Auth, footer, and contact layouts */
-  .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .auth__side { display: none; }
-  .auth__main { padding: 1.25rem .5rem; }
-  .auth__card { padding: 1.1rem; }
-  .contact, .about { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  .contact__list li { align-items: flex-start; }
-  .foot__inner { gap: 1.2rem; }
-  .foot__contact a { max-width: 100%; overflow-wrap: anywhere; }
-  .foot__copy { padding-inline: .5rem; }
-
-  /* Drawers/modals fit the device viewport and retain internal scrolling. */
-  .drawer__panel { width: min(400px, 100vw); max-width: 100vw; }
-  .drawer__head { padding: .8rem 1rem; }
-  .drawer__body { padding: .8rem 1rem; }
-  .drawer__foot { padding: .8rem 1rem; padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
-  .modal { padding: .5rem; max-height: 100dvh; overflow-y: auto; }
-  .modal__box { width: min(100%, 520px); max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); overflow-y: auto; }
-  .cropper { padding: .5rem; }
-  .cropper__box { max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: .75rem; }
-  .cropper__frame { width: min(100%, 280px); }
+/* Images/media stay within their parent cards */
+.photo-box, .cat-card__img, .offer__img, .pdp__media,
+.hero__media, .hero__video, .hero video {
+  max-width: 100%;
+  min-width: 0;
+}
+.hero video, .hero img {
+  object-fit: cover;
 }
 
-
-/* Narrow phones: keep action labels from becoming too cramped. */
-@media (max-width: 360px) {
-  .container { width: calc(100% - 1rem); }
-  .nav__brand { max-width: 32%; }
-  .nav__actions .icon-btn { width: 32px; height: 32px; }
-  .nav__actions .signin-btn { padding: .4rem; }
-  .hero__glass { padding: .9rem .65rem; }
-  .hero__slogan { letter-spacing: .04em; }
-  [dir="rtl"] .hero__slogan { letter-spacing: 0; }
-  .grid, .cat-grid { gap: .5rem; }
-  .offer { padding: .55rem; }
-  .offer__actions { gap: .3rem; }
-  .offer__actions .btn { font-size: .82rem; padding: .4rem .25rem; }
-  .auth__card { padding: .85rem; }
+/* Forms and buttons never push beyond a narrow device */
+.form, .form__row, .form label, .form input, .form textarea,
+.auth__card, .card, .btn, .btn--block {
+  min-width: 0;
+  max-width: 100%;
+}
+.btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-
-/* Extra narrow devices: use one column for product tiles to protect readability. */
-@media (max-width: 320px) {
-  .grid, .cat-grid { grid-template-columns: minmax(0, 1fr); }
-  .cat-card { flex-basis: min(78vw, 230px); }
-  .nav__brand { max-width: 30%; }
-  .hero__actions .btn { flex-basis: 100%; }
+/* Modal / drawer viewport fit */
+.modal, .modal__box, .cropper__box, .drawer__panel {
+  max-width: calc(100vw - 1rem);
+}
+.drawer__panel {
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}
+.modal {
+  max-height: 100dvh;
+  overflow-y: auto;
 }
 
-
-/* Admin tables stay scrollable within their own wrapper instead of the page. */
-.table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.table-wrap table { min-width: 560px; width: 100%; }
-.admin__form, .stats, .stat, .inline-add, .photo { min-width: 0; max-width: 100%; }
-.inline-add { flex-wrap: wrap; }
-.inline-add input { min-width: 0; }
-.stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
-@media (max-width: 560px) {
-  .tabs { gap: .35rem; }
-  .tab { padding: .45rem .75rem; font-size: .9rem; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-  .stat { padding: .8rem; }
-  .stat strong { font-size: 1.25rem; overflow-wrap: anywhere; }
-  .table-wrap { padding: .4rem; margin-inline: -.4rem; }
-  .photo { gap: .6rem; }
+/* Tablet and phone layouts */
+@media (max-width: 768px) {
+  .about, .contact, .checkout, .pdp, .auth,
+  .section__inner, .contact__inner {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .container {
+    width: calc(100% - 2rem);
+  }
+  .section__head {
+    gap: 0.75rem;
+  }
+  .hero__actions {
+    flex-wrap: wrap;
+  }
+  .hero__actions .btn {
+    min-width: 0;
+    flex: 1 1 130px;
+  }
+  .form__row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .checkout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pdp {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .contact {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .auth__main {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+  .section__head, .cat-head {
+    flex-wrap: wrap;
+  }
+  .cat-head > *, .section__head > * {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
+/* Compact phones */
+@media (max-width: 430px) {
+  .container {
+    width: calc(100% - 1.25rem);
+  }
+  .section {
+    padding-block: 2rem;
+  }
+  .hero {
+    min-height: min(600px, calc(100dvh - var(--nav-h)));
+    padding-inline: 0.5rem;
+  }
+  .hero__glass {
+    width: 100%;
+    padding: 1.1rem 0.8rem;
+  }
+  .hero__actions .btn {
+    flex-basis: 100%;
+  }
+  .grid, .cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.6rem;
+  }
+  .card, .offer {
+    padding: 0.75rem;
+  }
+  .cat-head__img {
+    width: 72px;
+    flex: 0 0 auto;
+  }
+  .pdp__buy, .pdp__buy .btn, .offer__actions {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pdp__buy .btn {
+    flex: 1 1 100%;
+  }
+  .summary__line {
+    align-items: flex-start;
+  }
+  .nav__inner {
+    gap: 0.3rem;
+  }
+  .nav__brand {
+    max-width: 42%;
+  }
+  .nav__actions {
+    flex-wrap: nowrap;
+  }
+}
 
-/* Respect device safe areas for fixed overlays and page footer. */
+/* Very narrow phones: avoid cramped two-column product cards */
+@media (max-width: 340px) {
+  .grid, .cat-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .container {
+    width: calc(100% - 1rem);
+  }
+  .hero__glass {
+    padding-inline: 0.65rem;
+  }
+  .nav__brand {
+    max-width: 38%;
+  }
+  .logo__name {
+    font-size: 0.95rem;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .btn {
+    padding-inline: 0.7rem;
+  }
+}
+
+/* Safe area and fixed bottom elements on modern phones */
 @supports (padding: env(safe-area-inset-bottom)) {
-  .foot { padding-bottom: max(1.2rem, env(safe-area-inset-bottom)); }
-  .drawer__foot { padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
-  .hero__scroll { bottom: max(1.2rem, env(safe-area-inset-bottom)); }
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+
+/* Contact component narrow-screen overflow guard */
+@media (max-width: 800px) {
+  #contact,
+  #contact .container,
+  #contact .contact,
+  #contact .contact__info,
+  #contact .contact__form,
+  #contact .contact__form label,
+  #contact .contact__form input,
+  #contact .contact__form textarea {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+  #contact .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #contact .contact__form {
+    margin-inline: 0;
+  }
 }
