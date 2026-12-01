@@ -7,7 +7,7 @@ import Logo from './Logo.jsx'
 import Categories from './Categories.jsx'
 import Offers from './Offers.jsx'
 import About from './About.jsx'
-import Contact from './Contact.jsx'
+// import Contact from './Contact.jsx'
 
 // ---- Background video -------------------------------------------------------------------------
 // Put your video at  public/Video/hero.mp4  (H.264, muted, 10-20 s loop, 1080p, ideally under 8 MB).
@@ -80,7 +80,7 @@ const Hero = () => {
       <Categories />
       <Offers />
       <About />
-      <Contact />
+      {/* <Contact /> */}
     </>
   )
 }
