@@ -65,7 +65,7 @@ export default function AdminOverview({ goTo }) {
 
       {isOwner && (
         <p style={{ marginTop: '1.5rem' }}>
-          <button className="btn btn--outline btn--sm" onClick={reset}>{t('admin.reset')}</button>
+          <button className="btn btn--outline btn--sm" onClick={reset} hidden >{t('admin.reset')}</button>
         </p>
       )}
     </>
